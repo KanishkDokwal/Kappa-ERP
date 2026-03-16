@@ -1,0 +1,68 @@
+import axios from "axios";
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API_BASE = `${BACKEND_URL}/api`;
+
+const api = axios.create({
+  baseURL: API_BASE,
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem("kappa_token");
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem("kappa_token");
+      localStorage.removeItem("kappa_user");
+      window.location.href = "/login";
+    }
+    return Promise.reject(error);
+  }
+);
+
+export const authAPI = {
+  login: (data) => api.post("/auth/login", data),
+  register: (data) => api.post("/auth/register", data),
+  me: () => api.get("/auth/me"),
+};
+
+export const productsAPI = {
+  getAll: () => api.get("/products"),
+  get: (id) => api.get(`/products/${id}`),
+  create: (data) => api.post("/products", data),
+  update: (id, data) => api.put(`/products/${id}`, data),
+  delete: (id) => api.delete(`/products/${id}`),
+};
+
+export const ordersAPI = {
+  create: (data) => api.post("/orders", data),
+  getAll: () => api.get("/orders"),
+  get: (id) => api.get(`/orders/${id}`),
+  updateStatus: (id, status) => api.put(`/orders/${id}/status`, { status }),
+  getGaryPO: (id) => api.get(`/orders/${id}/gary-po`, { responseType: "blob" }),
+  getPickSheet: (id) => api.get(`/orders/${id}/pick-sheet`, { responseType: "blob" }),
+  getGaryCSV: (id) => api.get(`/orders/${id}/gary-csv`, { responseType: "blob" }),
+};
+
+export const schemaAPI = {
+  getKeys: () => api.get("/schema/keys"),
+  createKey: (data) => api.post("/schema/keys", data),
+  deleteKey: (id) => api.delete(`/schema/keys/${id}`),
+};
+
+export const statsAPI = {
+  get: () => api.get("/stats"),
+};
+
+export const seedAPI = {
+  seed: () => api.post("/seed"),
+};
+
+export default api;
