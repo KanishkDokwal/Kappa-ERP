@@ -76,7 +76,7 @@ export const ReviewSidebar = ({ orderMatrix, products, onClose, onClear, onOrder
   };
 
   return (
-    <div className="fixed right-0 top-0 h-full w-full sm:w-96 bg-[#09090b] border-l border-zinc-800/60 z-50 slide-in-right flex flex-col" data-testid="review-sidebar">
+    <div className="fixed right-0 top-0 h-full w-full sm:w-96 bg-[#09090b] border-l border-zinc-800/60 z-[9999] slide-in-right flex flex-col" data-testid="review-sidebar">
       {/* Header */}
       <div className="px-6 py-5 border-b border-zinc-800/60 flex items-center justify-between">
         <div>

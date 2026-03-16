@@ -300,7 +300,7 @@ async def update_order_status(order_id: str, status_data: dict, user=Depends(req
 # ── Schema Manager Routes ──────────────────────────────────────────────
 
 @api_router.get("/schema/keys")
-async def get_schema_keys(user=Depends(auth_dependency)):
+async def get_schema_keys(user=Depends(require_role("ADMIN", "DEVELOPER"))):
     keys = await db.schema_keys.find({}, {"_id": 0}).to_list(100)
     return keys
 

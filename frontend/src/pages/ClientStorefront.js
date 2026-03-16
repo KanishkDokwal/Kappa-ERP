@@ -292,7 +292,7 @@ export default function ClientStorefront() {
       {reviewOpen && (
         <>
           <div
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm z-40"
+            className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9998]"
             onClick={() => setReviewOpen(false)}
           />
           <ReviewSidebar
