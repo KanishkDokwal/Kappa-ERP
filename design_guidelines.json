@@ -1,0 +1,147 @@
+{
+  "project_name": "Kappa Australia B2B Dashboard",
+  "design_philosophy": {
+    "identity": "The Night Shift Command Center",
+    "vibe": "Tactical, Industrial, High-Performance, Athletic",
+    "core_principles": [
+      "Data Density with Breathing Room: High utility matrix grids, but generous margins around containers.",
+      "Tactical Contrast: Pitch black backgrounds vs. Stark white data. No murky greys.",
+      "Sportswear Texture: Use mesh/carbon fiber patterns subtly to break the digital flatness.",
+      "Motion is Feedback: Instant response on grid inputs. No laggy transitions."
+    ]
+  },
+  "typography": {
+    "font_family": {
+      "headings": "\"Barlow Condensed\", sans-serif",
+      "body": "\"Inter\", sans-serif",
+      "mono": "\"JetBrains Mono\", monospace"
+    },
+    "imports": [
+      "@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');"
+    ],
+    "scale": {
+      "h1": "text-5xl font-black tracking-tighter uppercase",
+      "h2": "text-3xl font-bold tracking-tight uppercase",
+      "h3": "text-xl font-semibold tracking-wide uppercase text-muted-foreground",
+      "body": "text-base font-normal leading-relaxed text-zinc-300",
+      "label": "text-xs font-bold tracking-widest uppercase text-zinc-500",
+      "data": "font-mono text-sm tracking-tight"
+    }
+  },
+  "colors": {
+    "theme": "dark",
+    "palette": {
+      "background": "#09090b",
+      "surface": "#18181b",
+      "surface_highlight": "#27272a",
+      "border": "#27272a",
+      "primary": "#DC2626",
+      "primary_foreground": "#FFFFFF",
+      "secondary": "#FFFFFF",
+      "secondary_foreground": "#000000",
+      "accent": "#2563EB",
+      "success": "#22c55e",
+      "warning": "#eab308",
+      "error": "#ef4444",
+      "text_primary": "#FAFAFA",
+      "text_secondary": "#A1A1AA",
+      "matrix_input_bg": "#121212",
+      "matrix_input_active": "#262626"
+    },
+    "gradients": {
+      "hero_glow": "linear-gradient(180deg, rgba(220, 38, 38, 0.15) 0%, rgba(9, 9, 11, 0) 100%)",
+      "active_row": "linear-gradient(90deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0) 100%)"
+    }
+  },
+  "layout_strategies": {
+    "global": {
+      "spacing": "Generous. Use p-6 or p-8 for main containers.",
+      "container_style": "Cardless by default, or subtle 1px border cards. No heavy shadows.",
+      "radius": "rounded-none or rounded-sm (Sharp/Industrial look)."
+    },
+    "matrix_storefront": {
+      "type": "Data Grid",
+      "row_style": "h-20 border-b border-border hover:bg-zinc-900/50 transition-colors",
+      "input_style": "h-12 w-16 text-center bg-zinc-950 border border-zinc-800 focus:border-white focus:ring-0 font-mono text-lg rounded-sm"
+    },
+    "sidebar": {
+      "width": "w-64",
+      "style": "Fixed, border-r border-border bg-background",
+      "item_style": "flex items-center gap-3 px-4 py-3 text-sm font-medium hover:bg-zinc-900 hover:text-white transition-all uppercase tracking-wider"
+    }
+  },
+  "component_overrides": {
+    "Button": {
+      "default": "bg-white text-black hover:bg-zinc-200 rounded-sm font-bold uppercase tracking-wider h-10 px-6",
+      "outline": "border border-zinc-700 text-white hover:bg-zinc-900 hover:text-white rounded-sm uppercase tracking-wider",
+      "ghost": "text-zinc-400 hover:text-white hover:bg-transparent uppercase tracking-wider"
+    },
+    "Card": {
+      "base": "bg-zinc-900/40 border border-zinc-800/60 rounded-sm backdrop-blur-sm"
+    },
+    "Input": {
+      "base": "bg-zinc-950 border-zinc-800 focus:ring-1 focus:ring-white focus:border-white rounded-sm"
+    },
+    "Badge": {
+      "base": "rounded-none uppercase tracking-widest text-[10px] px-2 py-0.5 font-bold"
+    },
+    "Dialog": {
+      "overlay": "bg-black/80 backdrop-blur-sm",
+      "content": "bg-zinc-950 border border-zinc-800 rounded-sm sm:max-w-[600px]"
+    }
+  },
+  "visual_enhancers": {
+    "textures": [
+      {
+        "name": "Carbon Mesh",
+        "url": "https://images.unsplash.com/photo-1724350967287-00640aa76852?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODl8MHwxfHNlYXJjaHw0fHxmYWJyaWMlMjB0ZXh0dXJlJTIwY2FyYm9uJTIwZmliZXIlMjBtZXNoJTIwZGFya3xlbnwwfHx8fDE3NzM2MzMzNzl8MA&ixlib=rb-4.1.0&q=85",
+        "usage": "Use as a low-opacity overlay (5-10%) on the Sidebar or Empty States."
+      },
+      {
+        "name": "Dark Fabric",
+        "url": "https://images.unsplash.com/photo-1756364237224-49a7eef70960?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODl8MHwxfHNlYXJjaHwzfHxmYWJyaWMlMjB0ZXh0dXJlJTIwY2FyYm9uJTIwZmliZXIlMjBtZXNoJTIwZGFya3xlbnwwfHx8fDE3NzM2MzMzNzl8MA&ixlib=rb-4.1.0&q=85",
+        "usage": "Login Screen Background."
+      }
+    ],
+    "images": [
+      {
+        "category": "Login/Hero",
+        "url": "https://images.unsplash.com/photo-1704137926348-56efc3c3dafc?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzN8MHwxfHNlYXJjaHwyfHxzcG9ydHN3ZWFyJTIwbW9kZWwlMjBhdGhsZXRpYyUyMGRhcmslMjBiYWNrZ3JvdW5kJTIwc3R1ZGlvJTIwc2hvdHxlbnwwfHx8fDE3NzM2MzMzNzd8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Athletic model in dark environment"
+      }
+    ],
+    "icons": {
+      "library": "lucide-react",
+      "style": "Stroke width 1.5px (Thin/Technical feel)"
+    }
+  },
+  "motion_guidelines": {
+    "reduced_motion": "respect-preference",
+    "transitions": "transition-all duration-200 ease-out",
+    "hover_effects": "No movement, just color/opacity shifts for a solid, reliable feel. Or micro-scale (scale-[1.01]) for cards."
+  },
+  "instructions_to_main_agent": [
+    "1. SETUP: Install fonts immediately in index.css. Setup the Tailwind colors in tailwind.config.js using the palette provided.",
+    "2. LAYOUT: Create a Layout wrapper that includes the Sidebar and a top 'Status Bar' (User info, Role).",
+    "3. MATRIX GRID: This is the most complex component. Use a CSS Grid or Flexbox. Do NOT use a standard Table if it limits responsive design. Each row is a product. Columns are Sizes (XS-3XL).",
+    "4. PDF EXPORT: Use 'jspdf' and 'jspdf-autotable' for generating the Gary PO and Pick Sheets. Design the PDF to be high-contrast black/white for warehouse printing.",
+    "5. STATE MANAGEMENT: The Order Matrix needs complex state (Product ID -> Size -> Quantity). Ensure updates are instant.",
+    "6. DEVELOPER TOOLS: The Schema Manager should be a JSON editor. Use a library like 'react-json-view' or a simple controlled Textarea if needed.",
+    "7. RBAC: Implement a simple role-check hook (useRole) to show/hide Sidebar items (Admin vs Client vs Developer).",
+    "8. DO NOT use gradients for backgrounds. Use solid colors + subtle borders."
+  ],
+  "UNIVERSAL_GUIDELINES": [
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy",
+    "Use glass-morphism effects with backdrop filters (12-24px blur) for sticky headers only.",
+    "You MUST NOT apply universal transition. Eg: transition: all.",
+    "Every interaction needs micro-animations - hover states, transitions.",
+    "Use 2-3x more spacing than feels comfortable.",
+    "Subtle grain textures, noise overlays, custom cursors, selection states.",
+    "Main agent relies on these image URLs.",
+    "Components MUST use named exports.",
+    "Pages MUST use default exports.",
+    "Use 'sonner' for toasts."
+  ]
+}
