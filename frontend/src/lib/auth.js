@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
 import { authAPI } from "./api";
 
 const AuthContext = createContext(null);
@@ -29,30 +29,35 @@ export const AuthProvider = ({ children }) => {
     loadUser();
   }, [loadUser]);
 
-  const login = async (email, password) => {
+  const login = useCallback(async (email, password) => {
     const res = await authAPI.login({ email, password });
     localStorage.setItem("kappa_token", res.data.token);
     localStorage.setItem("kappa_user", JSON.stringify(res.data.user));
     setUser(res.data.user);
     return res.data.user;
-  };
+  }, []);
 
-  const register = async (data) => {
+  const register = useCallback(async (data) => {
     const res = await authAPI.register(data);
     localStorage.setItem("kappa_token", res.data.token);
     localStorage.setItem("kappa_user", JSON.stringify(res.data.user));
     setUser(res.data.user);
     return res.data.user;
-  };
+  }, []);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     localStorage.removeItem("kappa_token");
     localStorage.removeItem("kappa_user");
     setUser(null);
-  };
+  }, []);
+
+  const value = useMemo(
+    () => ({ user, loading, login, register, logout }),
+    [user, loading, login, register, logout]
+  );
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

@@ -15,6 +15,10 @@ import { Loader2, CheckCircle2, UserCheck, ShieldAlert } from "lucide-react";
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL"];
 
+const TOAST_STYLE = {
+  style: { background: "#18181b", border: "1px solid #27272a", color: "#fafafa" },
+};
+
 export default function PlayerStorefront() {
   const { code } = useParams();
   const navigate = useNavigate();
@@ -114,7 +118,7 @@ export default function PlayerStorefront() {
     return (
       <div className="min-h-screen bg-[#09090b] flex items-center justify-center">
         <Loader2 className="w-6 h-6 animate-spin text-zinc-500" />
-        <Toaster position="bottom-right" toastOptions={{ style: { background: "#18181b", border: "1px solid #27272a", color: "#fafafa" } }} />
+        <Toaster position="bottom-right" toastOptions={TOAST_STYLE} />
       </div>
     );
   }
@@ -127,7 +131,7 @@ export default function PlayerStorefront() {
           <h1 className="text-2xl font-bold text-white uppercase mb-2">Session Not Found</h1>
           <p className="text-sm text-zinc-500">{error}</p>
         </div>
-        <Toaster position="bottom-right" toastOptions={{ style: { background: "#18181b", border: "1px solid #27272a", color: "#fafafa" } }} />
+        <Toaster position="bottom-right" toastOptions={TOAST_STYLE} />
       </div>
     );
   }
@@ -140,7 +144,7 @@ export default function PlayerStorefront() {
           <h1 className="text-2xl font-bold text-white uppercase mb-2">Session Closed</h1>
           <p className="text-sm text-zinc-500">This ordering session has been consolidated. Contact your manager.</p>
         </div>
-        <Toaster position="bottom-right" toastOptions={{ style: { background: "#18181b", border: "1px solid #27272a", color: "#fafafa" } }} />
+        <Toaster position="bottom-right" toastOptions={TOAST_STYLE} />
       </div>
     );
   }
@@ -154,7 +158,7 @@ export default function PlayerStorefront() {
           <p className="text-sm text-zinc-500 mb-2">Thanks {playerName}. Your sizes have been recorded.</p>
           <p className="text-xs text-zinc-600">Your club manager will review and approve your order.</p>
         </div>
-        <Toaster position="bottom-right" toastOptions={{ style: { background: "#18181b", border: "1px solid #27272a", color: "#fafafa" } }} />
+        <Toaster position="bottom-right" toastOptions={TOAST_STYLE} />
       </div>
     );
   }
@@ -164,7 +168,7 @@ export default function PlayerStorefront() {
 
   return (
     <div className="min-h-screen bg-[#09090b]" data-testid="player-storefront">
-      <Toaster position="bottom-right" toastOptions={{ style: { background: "#18181b", border: "1px solid #27272a", color: "#fafafa" } }} />
+      <Toaster position="bottom-right" toastOptions={TOAST_STYLE} />
       {/* Header */}
       <div className="px-6 py-8 border-b border-zinc-800/60 max-w-2xl mx-auto">
         <div className="flex items-center gap-2 mb-2">

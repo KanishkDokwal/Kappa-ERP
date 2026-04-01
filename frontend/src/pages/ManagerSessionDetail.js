@@ -275,7 +275,7 @@ export default function ManagerSessionDetail() {
             <div className="space-y-2">
               <Label className="text-xs font-bold tracking-widest uppercase text-zinc-500">Items</Label>
               {editForm.items.map((item, i) => (
-                <div key={i} className="flex items-center gap-3 bg-zinc-900/50 rounded-sm px-3 py-2">
+                <div key={`${item.product_id || item.product_title}-${i}`} className="flex items-center gap-3 bg-zinc-900/50 rounded-sm px-3 py-2">
                   <span className="text-xs text-white flex-1 uppercase tracking-wide">{item.product_title?.substring(0, 25)}</span>
                   <Select value={item.size} onValueChange={(val) => {
                     const next = [...editForm.items];

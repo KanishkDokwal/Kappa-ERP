@@ -18,6 +18,11 @@ import ManagerDashboard from "./pages/ManagerDashboard";
 import ManagerSessionDetail from "./pages/ManagerSessionDetail";
 import StaffSummaryPage from "./pages/StaffSummaryPage";
 
+// Role constants to avoid inline array allocations
+const ROLES_CLIENT = ["CLIENT"];
+const ROLES_ADMIN_DEV = ["ADMIN", "DEVELOPER"];
+const ROLES_DEV = ["DEVELOPER"];
+
 const ProtectedRoute = ({ children, roles }) => {
   const { user, loading } = useAuth();
   const { role } = useRole();
@@ -63,7 +68,7 @@ function AppRoutes() {
       <Route
         path="/storefront"
         element={
-          <ProtectedRoute roles={["CLIENT"]}>
+          <ProtectedRoute roles={ROLES_CLIENT}>
             <OrderGateway />
           </ProtectedRoute>
         }
@@ -71,7 +76,7 @@ function AppRoutes() {
       <Route
         path="/order/bulk"
         element={
-          <ProtectedRoute roles={["CLIENT"]}>
+          <ProtectedRoute roles={ROLES_CLIENT}>
             <ClientStorefront />
           </ProtectedRoute>
         }
@@ -79,7 +84,7 @@ function AppRoutes() {
       <Route
         path="/order/team"
         element={
-          <ProtectedRoute roles={["CLIENT"]}>
+          <ProtectedRoute roles={ROLES_CLIENT}>
             <TeamOrderPage />
           </ProtectedRoute>
         }
@@ -87,7 +92,7 @@ function AppRoutes() {
       <Route
         path="/order/player-setup"
         element={
-          <ProtectedRoute roles={["CLIENT"]}>
+          <ProtectedRoute roles={ROLES_CLIENT}>
             <PlayerSetupPage />
           </ProtectedRoute>
         }
@@ -95,7 +100,7 @@ function AppRoutes() {
       <Route
         path="/orders"
         element={
-          <ProtectedRoute roles={["CLIENT"]}>
+          <ProtectedRoute roles={ROLES_CLIENT}>
             <ClientOrders />
           </ProtectedRoute>
         }
@@ -103,7 +108,7 @@ function AppRoutes() {
       <Route
         path="/manager/sessions"
         element={
-          <ProtectedRoute roles={["CLIENT"]}>
+          <ProtectedRoute roles={ROLES_CLIENT}>
             <ManagerDashboard />
           </ProtectedRoute>
         }
@@ -111,7 +116,7 @@ function AppRoutes() {
       <Route
         path="/manager/sessions/:sessionId"
         element={
-          <ProtectedRoute roles={["CLIENT"]}>
+          <ProtectedRoute roles={ROLES_CLIENT}>
             <ManagerSessionDetail />
           </ProtectedRoute>
         }
@@ -124,7 +129,7 @@ function AppRoutes() {
       <Route
         path="/admin/products"
         element={
-          <ProtectedRoute roles={["ADMIN", "DEVELOPER"]}>
+          <ProtectedRoute roles={ROLES_ADMIN_DEV}>
             <AdminProducts />
           </ProtectedRoute>
         }
@@ -132,7 +137,7 @@ function AppRoutes() {
       <Route
         path="/admin/orders"
         element={
-          <ProtectedRoute roles={["ADMIN", "DEVELOPER"]}>
+          <ProtectedRoute roles={ROLES_ADMIN_DEV}>
             <AdminOrders />
           </ProtectedRoute>
         }
@@ -140,7 +145,7 @@ function AppRoutes() {
       <Route
         path="/admin/staff-summary"
         element={
-          <ProtectedRoute roles={["ADMIN", "DEVELOPER"]}>
+          <ProtectedRoute roles={ROLES_ADMIN_DEV}>
             <StaffSummaryPage />
           </ProtectedRoute>
         }
@@ -150,7 +155,7 @@ function AppRoutes() {
       <Route
         path="/developer/schema"
         element={
-          <ProtectedRoute roles={["DEVELOPER"]}>
+          <ProtectedRoute roles={ROLES_DEV}>
             <DeveloperSchema />
           </ProtectedRoute>
         }
@@ -160,7 +165,7 @@ function AppRoutes() {
       <Route
         path="/dashboard"
         element={
-          <ProtectedRoute roles={["ADMIN", "DEVELOPER"]}>
+          <ProtectedRoute roles={ROLES_ADMIN_DEV}>
             <DashboardPage />
           </ProtectedRoute>
         }

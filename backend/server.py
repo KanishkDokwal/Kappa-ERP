@@ -336,60 +336,53 @@ async def update_order_status(order_id: str, status_data: dict, user=Depends(req
 
 # ── Staff Summary Dashboard ─────────────────────────────────────────────
 
+def _aggregate_team_product(teams, order):
+    """Extract allocation details from an order into the team→product grouping."""
+    team_name = order.get("assigned_team", "Unassigned")
+    if team_name not in teams:
+        teams[team_name] = {"team_name": team_name, "orders": [], "products": {}}
+    teams[team_name]["orders"].append({
+        "id": order["id"], "po_number": order["po_number"],
+        "status": order["status"], "created_at": order["created_at"],
+        "total_units": order["total_units"]
+    })
+    for item in order.get("items", []):
+        product_key = item.get("gary_id", "") or item["product_title"]
+        if product_key not in teams[team_name]["products"]:
+            teams[team_name]["products"][product_key] = {
+                "product_title": item["product_title"],
+                "gary_id": item.get("gary_id", ""),
+                "bin_location": item.get("bin_location", ""),
+                "players": [], "totals": {"total_count": 0, "by_size": {}}
+            }
+        prod_group = teams[team_name]["products"][product_key]
+        for alloc in item.get("allocation_details", []):
+            qty = alloc.get("quantity", 1)
+            size = alloc.get("size", "")
+            prod_group["players"].append({
+                "player_name": alloc.get("player_name", ""),
+                "squad_number": alloc.get("squad_number", ""),
+                "size": size, "quantity": qty,
+                "customization": alloc.get("customization", ""),
+                "order_id": order["id"], "po_number": order["po_number"],
+                "status": order["status"]
+            })
+            prod_group["totals"]["total_count"] += qty
+            prod_group["totals"]["by_size"][size] = prod_group["totals"]["by_size"].get(size, 0) + qty
+
+
 @api_router.get("/staff/summary")
 async def get_staff_summary(status_filter: str = "", user=Depends(require_role("ADMIN", "DEVELOPER"))):
     query = {"packing_mode": "PLAYER"}
     if status_filter:
         statuses = [s.strip().upper() for s in status_filter.split(",")]
         query["status"] = {"$in": statuses}
-    
+
     orders = await db.orders.find(query, {"_id": 0}).sort("created_at", -1).to_list(500)
-    
     teams = {}
     for order in orders:
-        team_name = order.get("assigned_team", "Unassigned")
-        if team_name not in teams:
-            teams[team_name] = {
-                "team_name": team_name,
-                "orders": [],
-                "products": {}
-            }
-        teams[team_name]["orders"].append({
-            "id": order["id"],
-            "po_number": order["po_number"],
-            "status": order["status"],
-            "created_at": order["created_at"],
-            "total_units": order["total_units"]
-        })
-        
-        for item in order.get("items", []):
-            product_key = item.get("gary_id", "") or item["product_title"]
-            if product_key not in teams[team_name]["products"]:
-                teams[team_name]["products"][product_key] = {
-                    "product_title": item["product_title"],
-                    "gary_id": item.get("gary_id", ""),
-                    "bin_location": item.get("bin_location", ""),
-                    "players": [],
-                    "totals": {"total_count": 0, "by_size": {}}
-                }
-            
-            prod_group = teams[team_name]["products"][product_key]
-            for alloc in item.get("allocation_details", []):
-                qty = alloc.get("quantity", 1)
-                size = alloc.get("size", "")
-                prod_group["players"].append({
-                    "player_name": alloc.get("player_name", ""),
-                    "squad_number": alloc.get("squad_number", ""),
-                    "size": size,
-                    "quantity": qty,
-                    "customization": alloc.get("customization", ""),
-                    "order_id": order["id"],
-                    "po_number": order["po_number"],
-                    "status": order["status"]
-                })
-                prod_group["totals"]["total_count"] += qty
-                prod_group["totals"]["by_size"][size] = prod_group["totals"]["by_size"].get(size, 0) + qty
-    
+        _aggregate_team_product(teams, order)
+
     result = []
     for team_name in sorted(teams.keys()):
         team_data = teams[team_name]
@@ -406,7 +399,6 @@ async def get_staff_summary(status_filter: str = "", user=Depends(require_role("
                 pl["player_name"] for p in products_list for pl in p["players"]
             ))
         })
-    
     return result
 
 # ── Player Session Routes ───────────────────────────────────────────────
@@ -654,6 +646,124 @@ async def delete_schema_key(key_id: str, user=Depends(require_role("DEVELOPER"))
         raise HTTPException(status_code=404, detail="Key not found")
     return {"message": "Key deleted"}
 
+# ── PDF Helpers ─────────────────────────────────────────────────────────
+
+PICK_SHEET_HEADER_STYLE = TableStyle([
+    ('BACKGROUND', (0, 0), (-1, 0), colors.black),
+    ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+    ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+    ('FONTSIZE', (0, 0), (-1, -1), 10),
+    ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+    ('GRID', (0, 0), (-1, -1), 1, colors.black),
+    ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.Color(0.92, 0.92, 0.92)]),
+    ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+    ('TOPPADDING', (0, 0), (-1, -1), 6),
+    ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+])
+
+
+def _build_pick_header(order, packing_mode, styles):
+    title_style = ParagraphStyle('PickTitle', parent=styles['Title'], fontSize=22, textColor=colors.black, alignment=TA_CENTER, spaceAfter=3*mm)
+    subtitle_style = ParagraphStyle('PickSub', parent=styles['Normal'], fontSize=12, alignment=TA_CENTER, textColor=colors.grey)
+    mode_label = f"MODE: {packing_mode}"
+    if order.get("assigned_team"):
+        mode_label += f"  |  TEAM: {order['assigned_team']}"
+    return [
+        Paragraph("WAREHOUSE PICK SHEET", title_style),
+        Paragraph(f"PO: {order['po_number']}  |  Client: {order['client_name']}  |  {mode_label}  |  Date: {order['created_at'][:10]}", subtitle_style),
+        Spacer(1, 5*mm),
+        HRFlowable(width="100%", thickness=3, color=colors.black),
+        Spacer(1, 5*mm),
+    ]
+
+
+def _build_bulk_pick_table(items):
+    sorted_items = sorted(items, key=lambda x: x.get("bin_location", "ZZZ"))
+    header_row = ["BIN", "PRODUCT", "GARY ID"] + SIZES + ["STYLE TOTAL", "PICKED"]
+    table_data = [header_row]
+    for item in sorted_items:
+        row = [item.get("bin_location", "—"), item["product_title"][:25], item.get("gary_id", "")]
+        style_total = 0
+        for size in SIZES:
+            qty = item["sizes"].get(size, 0)
+            style_total += qty
+            row.append(str(qty) if qty > 0 else "—")
+        row.append(str(style_total))
+        row.append("[ ]")
+        table_data.append(row)
+    col_widths = [55, 110, 60] + [40]*7 + [55, 40]
+    table = Table(table_data, colWidths=col_widths)
+    table.setStyle(PICK_SHEET_HEADER_STYLE)
+    return [table]
+
+
+def _build_player_pick_sections(order, styles):
+    section_style = ParagraphStyle('Section', parent=styles['Heading2'], fontSize=14, textColor=colors.black, spaceBefore=6*mm, spaceAfter=3*mm)
+    player_groups = {}
+    for item in order["items"]:
+        for alloc in item.get("allocation_details", []):
+            pname = alloc.get("player_name", "Unassigned")
+            squad = alloc.get("squad_number", "")
+            key = f"{pname} #{squad}" if squad else pname
+            if key not in player_groups:
+                player_groups[key] = {"player_name": pname, "squad_number": squad, "team": alloc.get("team_group", ""), "items": []}
+            player_groups[key]["items"].append({
+                "product_title": item["product_title"],
+                "gary_id": item.get("gary_id", ""),
+                "bin_location": item.get("bin_location", ""),
+                "size": alloc["size"],
+                "quantity": alloc.get("quantity", 1)
+            })
+
+    elements = []
+    for key in sorted(player_groups.keys()):
+        pg = player_groups[key]
+        sorted_items = sorted(pg["items"], key=lambda x: x.get("bin_location", "ZZZ"))
+        elements.append(Paragraph(f"PACKING SLIP — {pg['player_name']} #{pg['squad_number']}", section_style))
+        if pg["team"]:
+            elements.append(Paragraph(f"Team: {pg['team']}", ParagraphStyle('TeamLabel', parent=styles['Normal'], fontSize=9, textColor=colors.grey)))
+        header = ["BIN", "PRODUCT", "GARY ID", "SIZE", "QTY", "PICKED"]
+        tdata = [header]
+        for pi in sorted_items:
+            tdata.append([pi.get("bin_location", "—"), pi["product_title"][:30], pi.get("gary_id", ""), pi["size"], str(pi["quantity"]), "[ ]"])
+        t = Table(tdata, colWidths=[60, 180, 80, 50, 40, 40])
+        t.setStyle(PICK_SHEET_HEADER_STYLE)
+        elements.append(t)
+        elements.append(Spacer(1, 4*mm))
+    return elements
+
+
+def _build_summary_table(items, styles):
+    elements = [
+        Spacer(1, 8*mm),
+        HRFlowable(width="100%", thickness=2, color=colors.black),
+        Spacer(1, 3*mm),
+        Paragraph("TOTAL UNITS PER STYLE SUMMARY", ParagraphStyle('SumTitle2', parent=styles['Heading2'], fontSize=14, textColor=colors.black)),
+        Spacer(1, 3*mm),
+    ]
+    summary_data = [["Product", "Style Total"]]
+    grand_total = 0
+    for item in items:
+        style_total = sum(item["sizes"].values())
+        grand_total += style_total
+        summary_data.append([item["product_title"], str(style_total)])
+    summary_data.append(["GRAND TOTAL", str(grand_total)])
+    sum_table = Table(summary_data, colWidths=[300, 100])
+    sum_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.black),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, -1), 11),
+        ('ALIGN', (1, 0), (1, -1), 'CENTER'),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+        ('BACKGROUND', (0, -1), (-1, -1), colors.Color(0.9, 0.9, 0.9)),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+        ('TOPPADDING', (0, 0), (-1, -1), 5),
+    ]))
+    elements.append(sum_table)
+    return elements
+
 # ── PDF Generation ──────────────────────────────────────────────────────
 
 @api_router.get("/orders/{order_id}/gary-po")
@@ -738,166 +848,27 @@ async def generate_pick_sheet(order_id: str, user=Depends(require_role("ADMIN", 
     order = await db.orders.find_one({"id": order_id}, {"_id": 0})
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
-    
+
     packing_mode = order.get("packing_mode", "BULK")
-    
     buffer = BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=landscape(A4), topMargin=15*mm, bottomMargin=15*mm)
     styles = getSampleStyleSheet()
-    
-    title_style = ParagraphStyle('PickTitle', parent=styles['Title'], fontSize=22, textColor=colors.black, alignment=TA_CENTER, spaceAfter=3*mm)
-    subtitle_style = ParagraphStyle('PickSub', parent=styles['Normal'], fontSize=12, alignment=TA_CENTER, textColor=colors.grey)
-    section_style = ParagraphStyle('Section', parent=styles['Heading2'], fontSize=14, textColor=colors.black, spaceBefore=6*mm, spaceAfter=3*mm)
-    
-    elements = []
-    elements.append(Paragraph("WAREHOUSE PICK SHEET", title_style))
-    mode_label = f"MODE: {packing_mode}"
-    if order.get("assigned_team"):
-        mode_label += f"  |  TEAM: {order['assigned_team']}"
-    elements.append(Paragraph(f"PO: {order['po_number']}  |  Client: {order['client_name']}  |  {mode_label}  |  Date: {order['created_at'][:10]}", subtitle_style))
-    elements.append(Spacer(1, 5*mm))
-    elements.append(HRFlowable(width="100%", thickness=3, color=colors.black))
-    elements.append(Spacer(1, 5*mm))
-    
+
+    elements = _build_pick_header(order, packing_mode, styles)
+
     if packing_mode == "PLAYER":
-        player_groups = {}
-        for item in order["items"]:
-            for alloc in item.get("allocation_details", []):
-                pname = alloc.get("player_name", "Unassigned")
-                squad = alloc.get("squad_number", "")
-                key = f"{pname} #{squad}" if squad else pname
-                if key not in player_groups:
-                    player_groups[key] = {"player_name": pname, "squad_number": squad, "team": alloc.get("team_group", ""), "items": []}
-                player_groups[key]["items"].append({
-                    "product_title": item["product_title"],
-                    "gary_id": item.get("gary_id", ""),
-                    "bin_location": item.get("bin_location", ""),
-                    "size": alloc["size"],
-                    "quantity": alloc.get("quantity", 1)
-                })
-        
-        for key in sorted(player_groups.keys()):
-            pg = player_groups[key]
-            sorted_items = sorted(pg["items"], key=lambda x: x.get("bin_location", "ZZZ"))
-            elements.append(Paragraph(f"PACKING SLIP — {pg['player_name']} #{pg['squad_number']}", section_style))
-            if pg["team"]:
-                elements.append(Paragraph(f"Team: {pg['team']}", ParagraphStyle('TeamLabel', parent=styles['Normal'], fontSize=9, textColor=colors.grey)))
-            
-            header = ["BIN", "PRODUCT", "GARY ID", "SIZE", "QTY", "PICKED"]
-            tdata = [header]
-            for pi in sorted_items:
-                tdata.append([pi.get("bin_location", "—"), pi["product_title"][:30], pi.get("gary_id", ""), pi["size"], str(pi["quantity"]), "[ ]"])
-            
-            t = Table(tdata, colWidths=[60, 180, 80, 50, 40, 40])
-            t.setStyle(TableStyle([
-                ('BACKGROUND', (0, 0), (-1, 0), colors.black),
-                ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-                ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-                ('FONTSIZE', (0, 0), (-1, -1), 10),
-                ('ALIGN', (3, 0), (-1, -1), 'CENTER'),
-                ('GRID', (0, 0), (-1, -1), 1, colors.black),
-                ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.Color(0.92, 0.92, 0.92)]),
-                ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
-                ('TOPPADDING', (0, 0), (-1, -1), 5),
-            ]))
-            elements.append(t)
-            elements.append(Spacer(1, 4*mm))
-    
+        elements.extend(_build_player_pick_sections(order, styles))
     elif packing_mode == "TEAM" and order.get("assigned_team"):
+        section_style = ParagraphStyle('Section', parent=styles['Heading2'], fontSize=14, textColor=colors.black, spaceBefore=6*mm, spaceAfter=3*mm)
         elements.append(Paragraph(f"TEAM: {order['assigned_team']}", section_style))
-        sorted_items = sorted(order["items"], key=lambda x: x.get("bin_location", "ZZZ"))
-        header_row = ["BIN", "PRODUCT", "GARY ID"] + SIZES + ["STYLE TOTAL", "PICKED"]
-        table_data = [header_row]
-        for item in sorted_items:
-            row = [item.get("bin_location", "—"), item["product_title"][:25], item.get("gary_id", "")]
-            style_total = 0
-            for size in SIZES:
-                qty = item["sizes"].get(size, 0)
-                style_total += qty
-                row.append(str(qty) if qty > 0 else "—")
-            row.append(str(style_total))
-            row.append("[ ]")
-            table_data.append(row)
-        col_widths = [55, 110, 60] + [40]*7 + [55, 40]
-        table = Table(table_data, colWidths=col_widths)
-        table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), colors.black),
-            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-            ('FONTSIZE', (0, 0), (-1, -1), 10),
-            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
-            ('GRID', (0, 0), (-1, -1), 1, colors.black),
-            ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.Color(0.92, 0.92, 0.92)]),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
-            ('TOPPADDING', (0, 0), (-1, -1), 6),
-        ]))
-        elements.append(table)
-    
+        elements.extend(_build_bulk_pick_table(order["items"]))
     else:
-        sorted_items = sorted(order["items"], key=lambda x: x.get("bin_location", "ZZZ"))
-        header_row = ["BIN", "PRODUCT", "GARY ID"] + SIZES + ["STYLE TOTAL", "PICKED"]
-        table_data = [header_row]
-        for item in sorted_items:
-            row = [item.get("bin_location", "—"), item["product_title"][:25], item.get("gary_id", "")]
-            style_total = 0
-            for size in SIZES:
-                qty = item["sizes"].get(size, 0)
-                style_total += qty
-                row.append(str(qty) if qty > 0 else "—")
-            row.append(str(style_total))
-            row.append("[ ]")
-            table_data.append(row)
-        col_widths = [55, 110, 60] + [40]*7 + [55, 40]
-        table = Table(table_data, colWidths=col_widths)
-        table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), colors.black),
-            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-            ('FONTSIZE', (0, 0), (-1, 0), 10),
-            ('FONTSIZE', (0, 1), (-1, -1), 10),
-            ('FONTNAME', (0, 1), (0, -1), 'Helvetica-Bold'),
-            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
-            ('GRID', (0, 0), (-1, -1), 1, colors.black),
-            ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.Color(0.92, 0.92, 0.92)]),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
-            ('TOPPADDING', (0, 0), (-1, -1), 6),
-            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-        ]))
-        elements.append(table)
-    
-    elements.append(Spacer(1, 8*mm))
-    elements.append(HRFlowable(width="100%", thickness=2, color=colors.black))
-    elements.append(Spacer(1, 3*mm))
-    elements.append(Paragraph("TOTAL UNITS PER STYLE SUMMARY", ParagraphStyle('SumTitle2', parent=styles['Heading2'], fontSize=14, textColor=colors.black)))
-    elements.append(Spacer(1, 3*mm))
-    
-    summary_header = ["Product", "Style Total"]
-    summary_data = [summary_header]
-    grand_total = 0
-    for item in order["items"]:
-        style_total = sum(item["sizes"].values())
-        grand_total += style_total
-        summary_data.append([item["product_title"], str(style_total)])
-    summary_data.append(["GRAND TOTAL", str(grand_total)])
-    
-    sum_table = Table(summary_data, colWidths=[300, 100])
-    sum_table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, 0), colors.black),
-        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-        ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
-        ('FONTSIZE', (0, 0), (-1, -1), 11),
-        ('ALIGN', (1, 0), (1, -1), 'CENTER'),
-        ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
-        ('BACKGROUND', (0, -1), (-1, -1), colors.Color(0.9, 0.9, 0.9)),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
-        ('TOPPADDING', (0, 0), (-1, -1), 5),
-    ]))
-    elements.append(sum_table)
-    
+        elements.extend(_build_bulk_pick_table(order["items"]))
+
+    elements.extend(_build_summary_table(order["items"], styles))
+
     doc.build(elements)
     buffer.seek(0)
-    
     return StreamingResponse(
         buffer,
         media_type="application/pdf",

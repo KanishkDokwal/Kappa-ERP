@@ -25,16 +25,22 @@ Build a B2B Apparel Dashboard for Kappa Australia that bridges client orders, Ga
 ## What's Been Implemented (March 16, 2026)
 - [x] JWT auth with 3 roles (CLIENT/ADMIN/DEVELOPER)
 - [x] Login page with quick access demo buttons + seed functionality
-- [x] Client Matrix Storefront with horizontal size inputs (desktop) / vertical stack (mobile)
+- [x] **Order Gateway** with 3 modes: Bulk, Team, Player-Specific
+- [x] Client Matrix Storefront (Bulk mode) with horizontal size inputs
+- [x] **Team Order mode** - tag all items to a team name
+- [x] **Player Session system** - manager setup, player link generator, player storefront
+- [x] **Manager Approval Workflow** - review, edit, approve/reject, consolidate
+- [x] **Staff Summary Dashboard** - grouped by Team→Product with aggregate totals
 - [x] Review Order sidebar with PO number & order submission
-- [x] Client Order History with expandable details
-- [x] Admin Products CRUD with dynamic metadata fields from Schema Manager
-- [x] Admin Orders with status management (PENDING→COMPLETED)
-- [x] PDF exports: Gary PO, Warehouse Pick Sheet, Gary CSV
-- [x] Developer Schema Manager with key creation/deletion
-- [x] Admin Dashboard with stats overview
+- [x] Client Order History with packing mode badges
+- [x] Admin Products CRUD with dynamic metadata fields
+- [x] Admin Orders with status management + PDF exports
+- [x] **Dual-mode Pick Sheets** (Bulk/Team sorted by bin, Player grouped by player)
+- [x] **Packing Labels PDF** for player-specific orders
+- [x] Gary ERP export (aggregates totals regardless of mode)
+- [x] Developer Schema Manager
 - [x] Dark sporty UI with Barlow Condensed + Inter typography
-- [x] 10 mock products seeded (Brunswick Zebras apparel)
+- [x] Code quality: extracted PDF helpers, memoized auth context, stable role constants
 
 ## Prioritized Backlog
 ### P0 (Critical)

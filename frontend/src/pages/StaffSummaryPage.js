@@ -264,7 +264,7 @@ export default function StaffSummaryPage() {
                                     <tbody>
                                       {product.players.map((player, idx) => (
                                         <tr
-                                          key={idx}
+                                          key={`${player.player_name}-${player.squad_number}-${player.size}-${idx}`}
                                           className="border-b border-zinc-800/20 hover:bg-zinc-900/20 transition-colors duration-150"
                                           data-testid={`player-row-${player.player_name.replace(/\s+/g, "-").toLowerCase()}-${idx}`}
                                         >
