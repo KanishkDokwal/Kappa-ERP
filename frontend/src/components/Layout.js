@@ -13,14 +13,18 @@ import {
   Database,
   FileText,
   ChevronRight,
+  Users,
+  ClipboardCheck,
 } from "lucide-react";
 import { Button } from "./ui/button";
 
 const NAV_ITEMS = [
-  { path: "/storefront", label: "Storefront", icon: ShoppingCart, roles: ["CLIENT"] },
+  { path: "/storefront", label: "New Order", icon: ShoppingCart, roles: ["CLIENT"] },
   { path: "/orders", label: "My Orders", icon: ClipboardList, roles: ["CLIENT"] },
+  { path: "/manager/sessions", label: "Player Sessions", icon: Users, roles: ["CLIENT"] },
   { path: "/admin/products", label: "Products", icon: Package, roles: ["ADMIN", "DEVELOPER"] },
   { path: "/admin/orders", label: "All Orders", icon: FileText, roles: ["ADMIN", "DEVELOPER"] },
+  { path: "/admin/staff-summary", label: "Staff Summary", icon: ClipboardCheck, roles: ["ADMIN", "DEVELOPER"] },
   { path: "/developer/schema", label: "Schema Manager", icon: Database, roles: ["DEVELOPER"] },
   { path: "/dashboard", label: "Dashboard", icon: LayoutGrid, roles: ["ADMIN", "DEVELOPER"] },
 ];
@@ -33,6 +37,11 @@ export const Layout = ({ children }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const filteredNav = NAV_ITEMS.filter((item) => item.roles.includes(role));
+  const isActive = (path) => {
+    if (path === "/storefront") return ["/storefront", "/order/bulk", "/order/team", "/order/player-setup"].includes(location.pathname);
+    if (path === "/manager/sessions") return location.pathname.startsWith("/manager/");
+    return location.pathname === path;
+  };
 
   const handleLogout = () => {
     logout();
@@ -59,7 +68,7 @@ export const Layout = ({ children }) => {
         {/* Nav */}
         <nav className="flex-1 py-4 px-3 space-y-1" data-testid="sidebar-nav">
           {filteredNav.map((item) => {
-            const active = location.pathname === item.path;
+            const active = isActive(item.path);
             return (
               <Link
                 key={item.path}

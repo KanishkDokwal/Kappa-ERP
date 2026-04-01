@@ -10,6 +10,13 @@ import AdminProducts from "./pages/AdminProducts";
 import AdminOrders from "./pages/AdminOrders";
 import DeveloperSchema from "./pages/DeveloperSchema";
 import DashboardPage from "./pages/DashboardPage";
+import OrderGateway from "./pages/OrderGateway";
+import TeamOrderPage from "./pages/TeamOrderPage";
+import PlayerSetupPage from "./pages/PlayerSetupPage";
+import PlayerStorefront from "./pages/PlayerStorefront";
+import ManagerDashboard from "./pages/ManagerDashboard";
+import ManagerSessionDetail from "./pages/ManagerSessionDetail";
+import StaffSummaryPage from "./pages/StaffSummaryPage";
 
 const ProtectedRoute = ({ children, roles }) => {
   const { user, loading } = useAuth();
@@ -57,7 +64,31 @@ function AppRoutes() {
         path="/storefront"
         element={
           <ProtectedRoute roles={["CLIENT"]}>
+            <OrderGateway />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/order/bulk"
+        element={
+          <ProtectedRoute roles={["CLIENT"]}>
             <ClientStorefront />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/order/team"
+        element={
+          <ProtectedRoute roles={["CLIENT"]}>
+            <TeamOrderPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/order/player-setup"
+        element={
+          <ProtectedRoute roles={["CLIENT"]}>
+            <PlayerSetupPage />
           </ProtectedRoute>
         }
       />
@@ -69,6 +100,25 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/manager/sessions"
+        element={
+          <ProtectedRoute roles={["CLIENT"]}>
+            <ManagerDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/manager/sessions/:sessionId"
+        element={
+          <ProtectedRoute roles={["CLIENT"]}>
+            <ManagerSessionDetail />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Player Public Route (no auth) */}
+      <Route path="/player/:code" element={<PlayerStorefront />} />
 
       {/* Admin Routes */}
       <Route
@@ -84,6 +134,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute roles={["ADMIN", "DEVELOPER"]}>
             <AdminOrders />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/staff-summary"
+        element={
+          <ProtectedRoute roles={["ADMIN", "DEVELOPER"]}>
+            <StaffSummaryPage />
           </ProtectedRoute>
         }
       />

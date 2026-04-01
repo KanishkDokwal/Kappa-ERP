@@ -18,6 +18,7 @@ import {
   ChevronUp,
   FileSpreadsheet,
   ClipboardList,
+  Tag,
 } from "lucide-react";
 
 const SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL"];
@@ -77,6 +78,9 @@ export default function AdminOrders() {
       } else if (type === "pick-sheet") {
         res = await ordersAPI.getPickSheet(orderId);
         filename = `pick_sheet_${poNumber}.pdf`;
+      } else if (type === "packing-labels") {
+        res = await ordersAPI.getPackingLabels(orderId);
+        filename = `labels_${poNumber}.pdf`;
       } else {
         res = await ordersAPI.getGaryCSV(orderId);
         filename = `gary_po_${poNumber}.csv`;
@@ -146,11 +150,21 @@ export default function AdminOrders() {
                       <p className="text-xs text-zinc-500 mt-0.5">
                         {order.client_name} &middot;{" "}
                         {order.created_at?.slice(0, 10)}
+                        {order.assigned_team && (
+                          <span className="ml-2 text-blue-400">Team: {order.assigned_team}</span>
+                        )}
                       </p>
                     </div>
                     <span className="text-xs font-mono text-zinc-400">
                       {order.total_units} units
                     </span>
+                    {order.packing_mode && order.packing_mode !== "BULK" && (
+                      <Badge className={`rounded-none uppercase tracking-widest text-[10px] px-2 py-0.5 font-bold ${
+                        order.packing_mode === "PLAYER" ? "bg-blue-600/15 text-blue-400" : "bg-purple-600/15 text-purple-400"
+                      }`}>
+                        {order.packing_mode}
+                      </Badge>
+                    )}
                     {expanded === order.id ? (
                       <ChevronUp className="w-4 h-4 text-zinc-500" />
                     ) : (
@@ -242,6 +256,25 @@ export default function AdminOrders() {
                           <FileSpreadsheet className="w-3.5 h-3.5" />
                         )}
                       </Button>
+                      {order.packing_mode === "PLAYER" && (
+                        <Button
+                          data-testid={`download-packing-labels-${order.id}`}
+                          onClick={() =>
+                            downloadFile(order.id, "packing-labels", order.po_number)
+                          }
+                          disabled={downloading[`${order.id}-packing-labels`]}
+                          variant="ghost"
+                          size="sm"
+                          className="text-zinc-500 hover:text-blue-400 h-8 w-8 p-0"
+                          title="Packing Labels"
+                        >
+                          {downloading[`${order.id}-packing-labels`] ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Tag className="w-3.5 h-3.5" />
+                          )}
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </div>

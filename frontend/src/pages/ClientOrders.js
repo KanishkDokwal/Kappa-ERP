@@ -90,6 +90,15 @@ export default function ClientOrders() {
                     <span className="text-xs font-mono text-zinc-400">
                       {order.total_units} units
                     </span>
+                    {order.packing_mode && order.packing_mode !== "BULK" && (
+                      <Badge className={`rounded-none uppercase tracking-widest text-[10px] px-2 py-0.5 font-bold ${
+                        order.packing_mode === "PLAYER" ? "bg-blue-600/15 text-blue-400" :
+                        order.packing_mode === "TEAM" ? "bg-purple-600/15 text-purple-400" : ""
+                      }`}>
+                        {order.packing_mode}
+                        {order.assigned_team ? ` — ${order.assigned_team}` : ""}
+                      </Badge>
+                    )}
                     <Badge className={`rounded-none uppercase tracking-widest text-[10px] px-2 py-0.5 font-bold ${statusClass(order.status)}`}>
                       {order.status}
                     </Badge>

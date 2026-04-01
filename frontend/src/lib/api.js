@@ -49,12 +49,30 @@ export const ordersAPI = {
   getGaryPO: (id) => api.get(`/orders/${id}/gary-po`, { responseType: "blob" }),
   getPickSheet: (id) => api.get(`/orders/${id}/pick-sheet`, { responseType: "blob" }),
   getGaryCSV: (id) => api.get(`/orders/${id}/gary-csv`, { responseType: "blob" }),
+  getPackingLabels: (id) => api.get(`/orders/${id}/packing-labels`, { responseType: "blob" }),
+};
+
+export const playerSessionsAPI = {
+  create: (data) => api.post("/player-sessions", data),
+  getAll: () => api.get("/player-sessions"),
+  get: (id) => api.get(`/player-sessions/${id}`),
+  getByCode: (code) => api.get(`/player-sessions/by-code/${code}`),
+  submitOrder: (code, data) => api.post(`/player-sessions/${code}/submit`, data),
+  getSubmissions: (id) => api.get(`/player-sessions/${id}/submissions`),
+  editSubmission: (sessionId, subId, data) => api.put(`/player-sessions/${sessionId}/submissions/${subId}`, data),
+  approveSubmission: (sessionId, subId) => api.put(`/player-sessions/${sessionId}/submissions/${subId}/approve`),
+  rejectSubmission: (sessionId, subId) => api.put(`/player-sessions/${sessionId}/submissions/${subId}/reject`),
+  consolidate: (sessionId, poNumber) => api.post(`/player-sessions/${sessionId}/consolidate?po_number=${encodeURIComponent(poNumber)}`),
 };
 
 export const schemaAPI = {
   getKeys: () => api.get("/schema/keys"),
   createKey: (data) => api.post("/schema/keys", data),
   deleteKey: (id) => api.delete(`/schema/keys/${id}`),
+};
+
+export const staffAPI = {
+  getSummary: (statusFilter) => api.get(`/staff/summary${statusFilter ? `?status_filter=${statusFilter}` : ""}`),
 };
 
 export const statsAPI = {

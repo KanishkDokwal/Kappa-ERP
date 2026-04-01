@@ -325,6 +325,78 @@ class KappaAPITester:
                     print(f"   {role} stats: {response}")
                 break
 
+    def test_staff_summary_api(self):
+        """Test Staff Summary Dashboard API"""
+        print("\n👥 Testing Staff Summary API...")
+        
+        # Test with ADMIN role
+        if 'ADMIN' in self.tokens:
+            admin_token = self.tokens['ADMIN']
+            
+            # Test basic staff summary endpoint
+            success, response = self.run_test(
+                "Get Staff Summary (ADMIN)", "GET", "/staff/summary", 200, token=admin_token
+            )
+            
+            if success:
+                teams = response
+                print(f"   Found {len(teams)} teams in staff summary")
+                
+                # Validate response structure
+                for team in teams:
+                    if 'team_name' in team and 'products' in team:
+                        print(f"   Team: {team['team_name']} with {len(team['products'])} products")
+                        
+                        # Check product structure
+                        for product in team['products']:
+                            if 'players' in product and 'totals' in product:
+                                player_count = len(product['players'])
+                                total_count = product['totals'].get('total_count', 0)
+                                print(f"     Product: {product.get('product_title', 'N/A')} - {player_count} players, {total_count} total units")
+                                
+                                # Validate player data structure
+                                for player in product['players']:
+                                    required_fields = ['player_name', 'squad_number', 'size']
+                                    missing_fields = [f for f in required_fields if f not in player]
+                                    if missing_fields:
+                                        print(f"     ⚠️  Player missing fields: {missing_fields}")
+                    else:
+                        print(f"   ⚠️  Team missing required fields: {team}")
+            
+            # Test with status filter
+            success, response = self.run_test(
+                "Get Staff Summary with Status Filter", "GET", "/staff/summary?status_filter=PENDING,CONFIRMED", 200, token=admin_token
+            )
+            
+            if success:
+                print(f"   Filtered summary returned {len(response)} teams")
+            
+            # Test with different status filter
+            success, response = self.run_test(
+                "Get Staff Summary - Pending Only", "GET", "/staff/summary?status_filter=PENDING", 200, token=admin_token
+            )
+            
+            if success:
+                print(f"   Pending-only filter returned {len(response)} teams")
+        
+        # Test with DEVELOPER role
+        if 'DEVELOPER' in self.tokens:
+            dev_token = self.tokens['DEVELOPER']
+            
+            success, response = self.run_test(
+                "Get Staff Summary (DEVELOPER)", "GET", "/staff/summary", 200, token=dev_token
+            )
+            
+            if success:
+                print(f"   DEVELOPER access: {len(response)} teams")
+        
+        # Test unauthorized access (CLIENT should not access)
+        if 'CLIENT' in self.tokens:
+            client_token = self.tokens['CLIENT']
+            self.run_test(
+                "Get Staff Summary (CLIENT - Should Fail)", "GET", "/staff/summary", 403, token=client_token
+            )
+
     def test_rbac(self):
         """Test Role-Based Access Control"""
         print("\n🛡️  Testing RBAC...")
@@ -370,6 +442,7 @@ class KappaAPITester:
         self.test_pdf_generation()
         self.test_schema_api()
         self.test_stats_api()
+        self.test_staff_summary_api()
         self.test_rbac()
         
         # Final results
